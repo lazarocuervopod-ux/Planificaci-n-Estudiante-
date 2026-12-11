@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuaderno: planificador de estudio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F3F6FB;--grid:#DCE4F1;--ink:#14213D;--soft:#5B6784;--blue:#3B5BDB;--line:#C5D0E6;
+--c0:#FFE066;--c1:#FFB3C7;--c2:#9BEBCB;--c3:#B8D4FF;--c4:#FFC999}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font-family:"Bricolage Grotesque",system-ui,sans-serif;
+background-color:var(--paper);
+background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+background-size:24px 24px}
+main{max-width:640px;margin:0 auto;padding:32px 18px 72px}
+h1{font-size:clamp(2.2rem,8vw,3.2rem);line-height:1;margin:0 0 6px;font-weight:800;letter-spacing:-.02em}
+.sub{margin:0 0 24px;color:var(--soft)}
+form{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#fff;border:2px solid var(--ink);border-radius:6px;padding:14px;box-shadow:5px 5px 0 var(--ink)}
+form .full{grid-column:1/-1}
+label{display:block;font-size:.85rem;color:var(--soft);margin-bottom:4px}
+input,button{font:inherit;color:inherit}
+input{width:100%;padding:10px;border:1.5px solid var(--line);border-radius:4px;background:#fff}
+input:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.add{grid-column:1/-1;padding:12px;border:2px solid var(--ink);border-radius:4px;background:var(--blue);color:#fff;font-weight:600;cursor:pointer}
+.add:active{transform:translateY(1px)}
+.bar{display:flex;justify-content:space-between;align-items:baseline;margin:30px 0 10px}
+.bar h2{margin:0;font-size:1.3rem}
+.count{color:var(--soft);font-size:.9rem}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid var(--line);border-radius:6px;padding:12px}
+li.done .t{text-decoration:line-through;color:var(--soft)}
+li.done{opacity:.7}
+.chk{width:26px;height:26px;flex:none;border:2px solid var(--ink);border-radius:50%;background:#fff;cursor:pointer;display:grid;place-items:center;padding:0}
+li.done .chk{background:var(--ink);color:#fff}
+.chk::after{content:"";width:8px;height:13px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px);opacity:0}
+li.done .chk::after{opacity:1}
+.body{flex:1;min-width:0}
+.t{font-weight:600;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px;font-size:.85rem;color:var(--soft)}
+.mat{padding:1px 8px;border-radius:3px;color:var(--ink);font-weight:600}
+.late{color:#C2255C;font-weight:600}
+.del{border:0;background:none;color:var(--soft);font-size:1.4rem;line-height:1;cursor:pointer;padding:4px 8px;border-radius:4px}
+.del:hover{color:#C2255C}
+.empty{padding:22px;border:2px dashed var(--line);border-radius:6px;color:var(--soft);text-align:center}
+.focus{margin-top:36px;background:var(--ink);color:#fff;border-radius:6px;padding:20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+.time{font-size:3.4rem;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
+.mode{font-size:.9rem;color:#B8C4E0;margin-top:4px}
+.btns{display:flex;gap:8px}
+.btns button{padding:10px 16px;border:2px solid #fff;border-radius:4px;background:transparent;color:#fff;font-weight:600;cursor:pointer}
+.btns button.main{background:var(--c0);border-color:var(--c0);color:var(--ink)}
+@media (max-width:420px){form{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Mis pendientes</h1>
+  <p class="sub">Anota tareas y exámenes, y estudia por bloques de 25 minutos.</p>
+
+  <form id="form">
+    <div class="full">
+      <label for="titulo">Tarea</label>
+      <input id="titulo" required maxlength="80" placeholder="Resumen del capítulo 4">
+    </div>
+    <div>
+      <label for="materia">Materia</label>
+      <input id="materia" required maxlength="30" placeholder="Historia">
+    </div>
+    <div>
+      <label for="fecha">Fecha de entrega</label>
+      <input id="fecha" type="date" required>
+    </div>
+    <button class="add" type="submit">Agregar tarea</button>
+  </form>
+
+  <div class="bar">
+    <h2>Por hacer</h2>
+    <span class="count" id="count"></span>
+  </div>
+  <ul id="list"></ul>
+
+  <section class="focus" aria-label="Temporizador de estudio">
+    <div>
+      <div class="time" id="time" role="timer">25:00</div>
+      <div class="mode" id="mode">Bloque de estudio</div>
+    </div>
+    <div class="btns">
+      <button class="main" id="go" type="button">Empezar</button>
+      <button id="reset" type="button">Reiniciar</button>
+    </div>
+  </section>
+</main>
+
+<script>
+const KEY = "planificador-estudiantes:v1";
+const COLORS = ["--c0", "--c1", "--c2", "--c3", "--c4"];
+let tasks = [];
+try { tasks = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { tasks = []; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(tasks)); } catch (e) {} };
+
+const $ = id => document.getElementById(id);
+const colorFor = s => {
+  let h = 0;
+  for (const c of s.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) % 997;
+  return "var(" + COLORS[h % COLORS.length] + ")";
+};
+const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+
+function dueLabel(iso, done) {
+  const d = new Date(iso + "T00:00:00");
+  const diff = Math.round((d - today()) / 86400000);
+  const fecha = d.toLocaleDateString("es", { weekday: "short", day: "numeric", month: "short" });
+  if (done) return { text: fecha, late: false };
+  if (diff < 0) return { text: "Vencida · " + fecha, late: true };
+  if (diff === 0) return { text: "Hoy", late: false };
+  if (diff === 1) return { text: "Mañana", late: false };
+  return { text: "En " + diff + " días · " + fecha, late: false };
+}
+
+function render() {
+  const list = $("list");
+  list.replaceChildren();
+  const sorted = [...tasks].sort((a, b) => (a.done - b.done) || a.due.localeCompare(b.due));
+  const pending = tasks.filter(t => !t.done).length;
+  $("count").textContent = pending === 1 ? "1 pendiente" : pending + " pendientes";
+
+  if (!sorted.length) {
+    const e = document.createElement("li");
+    e.className = "empty";
+    e.textContent = "Todavía no hay tareas. Agrega la primera arriba.";
+    list.append(e);
+    return;
+  }
+
+  for (const t of sorted) {
+    const li = document.createElement("li");
+    if (t.done) li.className = "done";
+
+    const chk = document.createElement("button");
+    chk.className = "chk";
+    chk.type = "button";
+    chk.setAttribute("aria-label", t.done ? "Marcar como pendiente" : "Marcar como hecha");
+    chk.onclick = () => { t.done = !t.done; save(); render(); };
+
+    const body = document.createElement("div");
+    body.className = "body";
+    const title = document.createElement("div");
+    title.className = "t";
+    title.textContent = t.title;
+
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    const mat = document.createElement("span");
+    mat.className = "mat";
+    mat.textContent = t.subject;
+    mat.style.background = colorFor(t.subject);
+    const due = dueLabel(t.due, t.done);
+    const when = document.createElement("span");
+    when.textContent = due.text;
+    if (due.late) when.className = "late";
+    meta.append(mat, when);
+    body.append(title, meta);
+
+    const del = document.createElement("button");
+    del.className = "del";
+    del.type = "button";
+    del.textContent = "×";
+    del.setAttribute("aria-label", "Borrar tarea " + t.title);
+    del.onclick = () => { tasks = tasks.filter(x => x.id !== t.id); save(); render(); };
+
+    li.append(chk, body, del);
+    list.append(li);
+  }
+}
+
+$("form").addEventListener("submit", e => {
+  e.preventDefault();
+  tasks.push({
+    id: Date.now(),
+    title: $("titulo").value.trim(),
+    subject: $("materia").value.trim(),
+    due: $("fecha").value,
+    done: false
+  });
+  save();
+  $("titulo").value = "";
+  $("titulo").focus();
+  render();
+});
+
+/* Temporizador: 25 min de estudio, 5 min de descanso */
+const MODES = [
+  { name: "Bloque de estudio", secs: 25 * 60 },
+  { name: "Descanso", secs: 5 * 60 }
+];
+let mode = 0, left = MODES[0].secs, timer = null, endAt = 0;
+
+function paint() {
+  const m = String(Math.floor(left / 60)).padStart(2, "0");
+  const s = String(left % 60).padStart(2, "0");
+  $("time").textContent = m + ":" + s;
+  $("mode").textContent = MODES[mode].name;
+  document.title = (timer ? m + ":" + s + " · " : "") + "Cuaderno";
+}
+function stop() { clearInterval(timer); timer = null; $("go").textContent = "Empezar"; }
+function tick() {
+  left = Math.max(0, Math.round((endAt - Date.now()) / 1000));
+  if (left === 0) {
+    stop();
+    mode = 1 - mode;
+    left = MODES[mode].secs;
+    try { navigator.vibrate && navigator.vibrate(300); } catch (e) {}
+  }
+  paint();
+}
+$("go").onclick = () => {
+  if (timer) { stop(); paint(); return; }
+  endAt = Date.now() + left * 1000;
+  timer = setInterval(tick, 500);
+  $("go").textContent = "Pausar";
+  paint();
+};
+$("reset").onclick = () => { stop(); mode = 0; left = MODES[0].secs; paint(); };
+
+render();
+paint();
+</script>
+</body>
+</html>
